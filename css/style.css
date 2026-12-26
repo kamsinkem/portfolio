@@ -466,6 +466,10 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-radius: var(--radius); overflow: hidden;
   background: var(--bg-alt);
   box-shadow: var(--shadow);
+  /* Photo size dial: set --size on the <figure> in about.html, e.g.
+     style="--size: 50%" = half size, "--size: 75%" = three quarters. */
+  width: var(--size, 100%);
+  justify-self: center;
 }
 /* The frame takes the photo's own shape, so nothing is cropped */
 .story-media img { display: block; width: 100%; height: auto; }
@@ -497,10 +501,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (min-width: 900px) {
   .story-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   /* "Who am I?": photo on the left, text box overlapping its right edge */
-  .story-media { grid-column: 1 / 6; grid-row: 1; }
+  .story-media { grid-column: 1 / 6; grid-row: 1; justify-self: end; } /* shrinks toward the text box */
   .story-card { grid-column: 5 / 13; grid-row: 1; }
   /* "My Journey": text box on the left, overlapping the (bigger) photo on the right */
-  .story-reverse .story-media { grid-column: 8 / 13; }
+  .story-reverse .story-media { grid-column: 8 / 13; justify-self: start; }
   .story-reverse .story-card { grid-column: 1 / 9; }
 }
 @media (max-width: 899px) {
