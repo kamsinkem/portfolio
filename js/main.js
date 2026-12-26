@@ -174,80 +174,154 @@
     ])));
   }
 
-  // Low-poly triangle panels on the left and right edges at the top of a project demo.
-  // They build in from the outer edge when the page opens, then shimmer gently.
-  function initTriangles() {
-    const canvas = $('#tri-bg');
+  // Robot manipulators mounted on the left and right edges at the top of a project demo.
+  // Each arm runs a pick-and-place loop: reach, grip a block, lift, carry it across, release.
+  function initRobotArms() {
+    const canvas = $('#robot-bg');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const PINK = [236, 112, 172], BLUE = [96, 132, 236];
-    let W = 0, H = 0, tris = [], running = false, start = 0, visible = true;
+    const dark = window.matchMedia('(prefers-color-scheme: dark)');
+    const BLUE = '96,132,236', PINK = '236,112,172';
+    let W = 0, H = 0, P = 0, arms = [], running = false, visible = true;
 
-    // Small seeded random generator so the pattern stays the same on every resize
-    let seed = 7;
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const ease = (x) => x * x * (3 - 2 * x);                 // smoothstep
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
     function build() {
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      seed = 7; tris = [];
-      const panel = W < 760 ? Math.min(70, W * 0.12) : Math.min(200, W * 0.12);
-      const rows = Math.max(4, Math.round(H / 115));
-      const cols = 3;
-      for (const side of [0, 1]) {
-        const grid = [];
-        for (let r = 0; r <= rows; r++) {
-          const row = [];
-          for (let c = 0; c <= cols; c++) {
-            let x = (c / cols) * panel;
-            if (c === cols) x = panel * (0.45 + rand() * 0.55);       // jagged inner edge
-            else if (c > 0) x += (rand() - 0.5) * panel * 0.18;
-            const y = (r / rows) * H + (r > 0 && r < rows ? (rand() - 0.5) * (H / rows) * 0.5 : 0);
-            row.push({ x: side ? W - x : x, y, ph: rand() * Math.PI * 2, edge: c === 0 || r === 0 || r === rows });
-          }
-          grid.push(row);
+      const small = W < 760;
+      P = small ? Math.min(74, W * 0.13) : Math.min(210, W * 0.13); // panel width on each side
+      const rows = small ? [0.22, 0.62] : [0.22, 0.52, 0.82];
+      arms = [];
+      rows.forEach((r, i) => {
+        for (const side of [0, 1]) {
+          arms.push({
+            side, by: H * r + (side ? P * 0.18 : 0),
+            period: 5.2 + ((i * 2 + side) % 4) * 0.55,   // seconds per pick-and-place
+            offset: (i * 1.7 + side * 2.9),
+            color: (i + side) % 2 ? PINK : BLUE,
+            trail: []
+          });
         }
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const a = grid[r][c], b = grid[r][c + 1], d = grid[r + 1][c], e = grid[r + 1][c + 1];
-            const flip = rand() > 0.5;
-            const pair = flip ? [[a, b, e], [a, e, d]] : [[a, b, d], [b, e, d]];
-            for (const pts of pair) {
-              tris.push({ pts, col: rand() < 0.7 ? PINK : BLUE, alpha: 0.25 + rand() * 0.45, delay: (c / cols) * 0.6 + rand() * 0.35 });
-            }
-          }
-        }
-      }
+      });
     }
 
-    const pos = (pt, t) => pt.edge ? pt : { x: pt.x + Math.sin(t * 0.0006 + pt.ph) * 5, y: pt.y + Math.cos(t * 0.0005 + pt.ph) * 5 };
+    // Two-link inverse kinematics (elbow up), in local coordinates (x = distance from the wall)
+    function ik(tx, ty, L1, L2) {
+      const d = Math.max(Math.abs(L1 - L2) + 1, Math.min(L1 + L2 - 1, Math.hypot(tx, ty)));
+      const a = Math.atan2(ty, tx);
+      const b = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
+      const s = a - b;
+      return { ex: Math.cos(s) * L1, ey: Math.sin(s) * L1 };
+    }
+
+    function pose(arm, t) {
+      const L1 = P * 0.56, L2 = P * 0.5, grip = P * 0.13, cube = P * 0.11;
+      const A = { x: P * 0.42, y: P * 0.42 }, B = { x: P * 0.86, y: P * 0.42 };   // block stations
+      const home = { x: P * 0.62, y: P * 0.05 };
+      const time = t / 1000 + arm.offset;
+      const cycle = Math.floor(time / arm.period), u = (time / arm.period) % 1;
+      const from = cycle % 2 ? B : A, to = cycle % 2 ? A : B;
+      const lift = P * 0.26;
+      let tip, open, carrying, blockAt;
+      if (u < 0.22) {                       // reach down to the block
+        const k = ease(u / 0.22);
+        tip = { x: lerp(home.x, from.x, k), y: lerp(home.y, from.y, k) }; open = 1; carrying = false;
+      } else if (u < 0.3) {                 // close the gripper
+        tip = from; open = 1 - ease((u - 0.22) / 0.08); carrying = false;
+      } else if (u < 0.6) {                 // lift, carry across, lower
+        const k = ease((u - 0.3) / 0.3);
+        tip = { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k) - Math.sin(k * Math.PI) * lift };
+        open = 0; carrying = true;
+      } else if (u < 0.68) {                // release
+        tip = to; open = ease((u - 0.6) / 0.08); carrying = false; blockAt = to;
+      } else {                              // back to home
+        const k = ease((u - 0.68) / 0.32);
+        tip = { x: lerp(to.x, home.x, k), y: lerp(to.y, home.y, k) }; open = 1; carrying = false; blockAt = to;
+      }
+      if (!blockAt && !carrying) blockAt = from;
+      const wrist = { x: tip.x, y: tip.y - grip };
+      const elbow = ik(wrist.x, wrist.y, L1, L2);
+      return { L1, L2, grip, cube, A, B, tip, wrist, elbow, open, carrying, blockAt };
+    }
+
+    function drawArm(arm, t) {
+      const q = pose(arm, t);
+      const inset = Math.max(6, P * 0.06);         // keeps the base joint fully on screen
+      const X = (x) => arm.side ? W - inset - x : inset + x;   // mirror the right-hand arms
+      const by = arm.by;
+      const pt = (p) => ({ x: X(p.x), y: by + p.y });
+      const base = { x: X(0), y: by }, elbow = pt({ x: q.elbow.ex, y: q.elbow.ey }), wrist = pt(q.wrist), tip = pt(q.tip);
+      const bg = dark.matches ? '#111' : '#fff';
+      const c = arm.color;
+
+      // shelf the blocks sit on
+      ctx.strokeStyle = `rgba(${BLUE},0.35)`; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(X(P * 0.3), by + q.A.y + q.cube / 2); ctx.lineTo(X(P * 0.98), by + q.A.y + q.cube / 2); ctx.stroke();
+      // ghost markers for both stations
+      ctx.strokeStyle = `rgba(${BLUE},0.25)`; ctx.setLineDash([3, 3]);
+      for (const s of [q.A, q.B]) ctx.strokeRect(X(s.x) - q.cube / 2, by + s.y - q.cube / 2, q.cube, q.cube);
+      ctx.setLineDash([]);
+
+      // fading trail of the gripper tip
+      arm.trail.push(tip); if (arm.trail.length > 46) arm.trail.shift();
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i < arm.trail.length; i++) {
+        ctx.strokeStyle = `rgba(${c},${(i / arm.trail.length) * 0.35})`;
+        ctx.beginPath(); ctx.moveTo(arm.trail[i - 1].x, arm.trail[i - 1].y); ctx.lineTo(arm.trail[i].x, arm.trail[i].y); ctx.stroke();
+      }
+
+      // wall mount
+      ctx.fillStyle = `rgba(${BLUE},0.55)`;
+      ctx.fillRect(arm.side ? W - inset : 0, by - P * 0.13, inset, P * 0.26);
+
+      // links
+      const link = (a, b, w) => {
+        const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        g.addColorStop(0, `rgba(${BLUE},0.85)`); g.addColorStop(1, `rgba(${c},0.85)`);
+        ctx.strokeStyle = g; ctx.lineWidth = w; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      };
+      link(base, elbow, Math.max(4, P * 0.085));
+      link(elbow, wrist, Math.max(3, P * 0.065));
+
+      // gripper: short wrist bar + two fingers that open and close
+      const gap = (0.25 + 0.75 * q.open) * q.cube * 0.75;
+      ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = Math.max(2, P * 0.025); ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(wrist.x, wrist.y); ctx.lineTo(wrist.x, wrist.y + q.grip * 0.45);
+      ctx.moveTo(wrist.x - gap - 2, wrist.y + q.grip * 0.45); ctx.lineTo(wrist.x + gap + 2, wrist.y + q.grip * 0.45);
+      ctx.moveTo(wrist.x - gap - 2, wrist.y + q.grip * 0.45); ctx.lineTo(wrist.x - gap, tip.y + q.cube * 0.25);
+      ctx.moveTo(wrist.x + gap + 2, wrist.y + q.grip * 0.45); ctx.lineTo(wrist.x + gap, tip.y + q.cube * 0.25);
+      ctx.stroke();
+
+      // joints
+      for (const [j, r] of [[base, P * 0.07], [elbow, P * 0.058], [wrist, P * 0.045]]) {
+        ctx.beginPath(); ctx.arc(j.x, j.y, Math.max(3, r), 0, Math.PI * 2);
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.strokeStyle = `rgba(${BLUE},0.9)`; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(j.x, j.y, Math.max(1.2, r * 0.35), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${c},0.9)`; ctx.fill();
+      }
+
+      // the block (in the gripper while carrying, otherwise on a station)
+      const bc = q.carrying ? tip : pt(q.blockAt);
+      ctx.fillStyle = `rgba(${PINK},0.75)`; ctx.strokeStyle = `rgba(${PINK},1)`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(bc.x - q.cube / 2, bc.y - q.cube / 2, q.cube, q.cube, 2); ctx.fill(); ctx.stroke();
+    }
 
     function draw(t) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      const intro = (t - start) / 1000; // seconds since start
-      for (const tri of tris) {
-        const k = Math.max(0, Math.min(1, (intro - tri.delay) / 0.6)); // 0 → 1 build-in
-        if (k <= 0) continue;
-        const [p0, p1, p2] = tri.pts.map((pt) => pos(pt, t));
-        const cx = (p0.x + p1.x + p2.x) / 3, cy = (p0.y + p1.y + p2.y) / 3;
-        const s = 0.6 + 0.4 * k; // grows from its centre
-        const q = [p0, p1, p2].map((pt) => ({ x: cx + (pt.x - cx) * s, y: cy + (pt.y - cy) * s }));
-        const g = ctx.createLinearGradient(q[0].x, q[0].y, q[2].x, q[2].y);
-        const [r, gg, b] = tri.col;
-        g.addColorStop(0, `rgba(255,255,255,0)`);
-        g.addColorStop(1, `rgba(${r},${gg},${b},${tri.alpha * k})`);
-        ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); ctx.lineTo(q[2].x, q[2].y); ctx.closePath();
-        ctx.fillStyle = g; ctx.fill();
-        ctx.strokeStyle = `rgba(${BLUE[0]},${BLUE[1]},${BLUE[2]},${0.35 * k})`;
-        ctx.lineWidth = 1; ctx.stroke();
-      }
-      // Soft fade at the bottom so the panels blend into the page
-      const fade = ctx.createLinearGradient(0, H * 0.7, 0, H);
+      arms.forEach((arm) => drawArm(arm, t));
+      // Soft fade at the bottom so the arms blend into the page
+      const fade = ctx.createLinearGradient(0, H * 0.72, 0, H);
       fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = fade; ctx.fillRect(0, H * 0.7, W, H * 0.3);
+      ctx.fillStyle = fade; ctx.fillRect(0, H * 0.72, W, H * 0.28);
       ctx.globalCompositeOperation = 'source-over';
     }
 
@@ -259,10 +333,8 @@
     function play() { if (!running && visible && !reduceMotion) { running = true; requestAnimationFrame(frame); } }
 
     build();
-    if (reduceMotion) { start = -10000; draw(0); }
-    else { start = performance.now(); play(); }
-
-    window.addEventListener('resize', () => { build(); if (reduceMotion) draw(0); });
+    if (reduceMotion) draw(1800); else play();
+    window.addEventListener('resize', () => { build(); if (reduceMotion) draw(1800); });
     // Pause when scrolled out of view to save battery
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -829,7 +901,7 @@
   initNav();
   initForm();
   initHeroScan();
-  initTriangles();
+  initRobotArms();
   initAnimations();
 
   getProjects()

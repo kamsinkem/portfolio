@@ -172,7 +172,7 @@ Search for `✏️ EDIT` in these files:
 - **`index.html` (home page)**
   - **Headline:** "Hi, I'm Kamsi Nkem. I build robots that sense, plan & move." The words inside `<em class="grad">…</em>` get the teal-to-blue color.
   - **Intro sentence:** the line under the headline. Words inside `<strong>…</strong>` show in bold white.
-  - **Email and LinkedIn:** in the Contact section. Replace `you@northeastern.edu` and `YOUR-USERNAME` in the LinkedIn link.
+  - **Email and LinkedIn:** in the Contact section. Your email is set to nkem.k@northeastern.edu (search for it to change it). Replace `YOUR-USERNAME` in the LinkedIn link.
 - **`about.html` (About page)**
   - **Who am I?** and **My Journey:** change the text between `<p>` and `</p>`. Copy a whole `<p>…</p>` line to add a paragraph, or delete one to remove it. Replace every **✏️ Placeholder** sentence with your own words.
   - **Quick facts:** Education / Focus / Based in.
@@ -292,7 +292,7 @@ See **section 4b** for the easiest way: edit or upload files directly on github.
 
 ## Project Demo pages
 
-- **`demo.html`**: the "Project Demo" tab. Your name, short bio, Email / Phone / Get in touch links and round photo are in this file (look for ✏️ EDIT). The project list below fills itself from `content/projects.json`.
+- **`demo.html`**: the "Project Demo" tab. Your name, short bio, Email / Get in touch links and round photo are in this file (look for ✏️ EDIT). The project list below fills itself from `content/projects.json`.
 - **`demo-project.html?id=<project-id>`**: one page per project, also built from `content/projects.json`. The headings are "Overview" plus each section's `heading`; each picture is that section's `image` (a "Image coming soon" box appears if there isn't one).
 - **PAPER / CODE buttons:** they say "unavailable at the moment" until you add links. In `content/projects.json`, set `"report"` (PAPER) or `"github"` (CODE) inside that project's `"links"` to a URL and the button will open it.
 - Styles: `css/demo.css`.
