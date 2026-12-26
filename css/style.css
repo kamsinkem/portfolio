@@ -455,55 +455,58 @@ ul { margin: 0; padding: 0; list-style: none; }
 .facts dt { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: 0.35rem; }
 .facts dd { font-size: 0.98rem; line-height: 1.45; }
 
-/* ---------- About page: picture + overlapping text box ---------- */
-.story { padding-block: clamp(3rem, 7vw, 5.5rem); }
-.story + .story { padding-top: clamp(1rem, 3vw, 2rem); }
-.story-row { display: grid; align-items: center; }
-.story-media {
-  border-radius: var(--radius); overflow: hidden;
-  background: var(--bg-alt);
-  box-shadow: var(--shadow);
-}
-/* The frame takes the photo's own shape, so nothing is cropped */
-.story-media img { display: block; width: 100%; height: auto; }
-.story-card {
-  position: relative; z-index: 1;
-  padding: clamp(1.75rem, 4vw, 3.25rem);
+/* ---------- About page: picture joined to its text box ---------- */
+.story { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.story + .story { padding-top: clamp(0.5rem, 2vw, 1.5rem); }
+/* Narrower than the rest of the site, so the content sits further in */
+.story .story-row { width: min(980px, 100% - 2 * var(--gutter) - 2rem); }
+.story-row {
+  display: flex; flex-direction: column; align-items: stretch;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-hover);
+  overflow: hidden; /* clips the photo to the box's rounded corners */
+}
+.story-media {
+  margin: 0; overflow: hidden;
+  background: var(--bg-alt);
+}
+/* The frame takes the photo's own shape, so nothing is cropped */
+.story-media img { display: block; width: 100%; height: auto; }
+.story-card {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: clamp(1.5rem, 3vw, 2.25rem);
 }
 .story-num {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.2em;
-  color: var(--brand); margin-bottom: 0.75rem;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em;
+  color: var(--brand); margin-bottom: 0.5rem;
 }
 .story-title {
-  display: inline-block;
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 800; letter-spacing: -0.035em; line-height: 1.08;
-  margin-bottom: 1.25rem;
+  display: inline-block; align-self: flex-start;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
+  margin-bottom: 0.9rem;
   background: var(--grad-text);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent; color: transparent;
 }
-.story-card p { font-size: 1.05rem; line-height: 1.75; color: var(--text-2); }
-.story-card p + p { margin-top: 1.1rem; }
+.story-card p { font-size: 0.88rem; line-height: 1.58; color: var(--text-2); }
+.story-card p + p { margin-top: 0.7rem; }
 
 @media (min-width: 900px) {
-  .story-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  /* Portrait photos sit beside the text box (no overlap, so nothing is hidden) */
-  .story-row { column-gap: clamp(1.5rem, 3vw, 2.5rem); }
-  .story-media { grid-column: 1 / 6; grid-row: 1; }
-  .story-card { grid-column: 6 / 13; grid-row: 1; }
-  /* "My Journey": text box on the left, picture on the right */
-  .story-reverse .story-media { grid-column: 9 / 13; }
-  .story-reverse .story-card { grid-column: 1 / 9; }
+  /* Side by side, touching: the box stretches to the photo's height (or the
+     photo is centred against a taller box) */
+  .story-row { flex-direction: row; }
+  .story-reverse { flex-direction: row-reverse; }
+  .story-media { flex: 0 0 38%; align-self: center; }
+  .story-card { flex: 1 1 auto; }
+  /* "My Journey": bigger photo, attached to the right edge of the box */
+  .story-reverse .story-media { flex-basis: 42%; border-radius: calc(var(--radius) * 0.6) 0 0 calc(var(--radius) * 0.6); }
 }
 @media (max-width: 899px) {
-  .story-media { max-width: 480px; margin-inline: auto; }
-  .story-card { margin: 1.25rem 0 0; }
+  .story .story-row { width: min(480px, 100% - 2 * var(--gutter)); }
 }
 
 .about-facts { padding-top: clamp(2rem, 5vw, 3.5rem); }
