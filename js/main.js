@@ -77,6 +77,199 @@
       : 'Couldn’t load projects. Check content/projects.json for a typo (a missing comma or quote is the usual culprit).';
   }
 
+  /* ---------------- Project Demo pages ---------------- */
+  const demoUrl = (p) => `demo-project.html?id=${encodeURIComponent(p.id)}`;
+
+  // demo.html: picture | title, details, short summary, "project page"
+  function initDemoPage(projects) {
+    const list = $('#demo-list');
+    if (!list) return;
+    list.replaceChildren(...projects.map((p) => {
+      const url = demoUrl(p);
+      return el('article', { class: 'demo-item' }, [
+        el('a', { class: 'demo-thumb', href: url, tabindex: '-1', 'aria-hidden': 'true' }, [
+          el('img', { src: p.cover, alt: '', loading: 'lazy' })
+        ]),
+        el('div', { class: 'demo-info' }, [
+          el('h3', { class: 'demo-item-title' }, [el('a', { href: url, text: p.title })]),
+          p.category ? el('p', { class: 'demo-meta', text: p.category }) : null,
+          p.dates ? el('p', { class: 'demo-date' }, [el('em', { text: p.dates })]) : null,
+          p.summary ? el('p', { class: 'demo-summary', text: p.summary }) : null,
+          el('p', { class: 'demo-links' }, [el('a', { href: url, text: 'project page' })])
+        ])
+      ]);
+    }));
+  }
+
+  function demoPlaceholder() {
+    return el('div', { class: 'demo-placeholder', text: 'Image coming soon' });
+  }
+
+  function demoFigure(img) {
+    if (!img || !img.src) return demoPlaceholder();
+    const image = el('img', { src: img.src, alt: img.caption || '', loading: 'lazy' });
+    const fig = el('figure', { class: 'demo-fig' }, [image, img.caption ? el('figcaption', { text: img.caption }) : null]);
+    image.addEventListener('error', () => fig.replaceWith(demoPlaceholder()));
+    return fig;
+  }
+
+  let toastTimer;
+  function showToast(message) {
+    const toast = $('#demo-toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  // A PAPER / CODE button: opens the link if projects.json has one, otherwise says "unavailable".
+  function demoButton(label, href, icon, primary) {
+    const cls = `demo-btn${primary ? ' is-primary' : ''}`;
+    const inner = `${icon}<span>${label}</span>`;
+    if (href) return el('a', { class: cls, href, target: '_blank', rel: 'noopener', html: inner });
+    const btn = el('button', { class: cls, type: 'button', html: inner });
+    btn.addEventListener('click', () => showToast(`${label.charAt(0) + label.slice(1).toLowerCase()} unavailable at the moment.`));
+    return btn;
+  }
+
+  // demo-project.html?id=...: title, details, PAPER/CODE, then text-left / picture-right rows
+  function initDemoProjectPage(projects) {
+    const root = $('#demo-root');
+    if (!root) return;
+    const id = new URLSearchParams(location.search).get('id');
+    const p = projects.find((x) => x.id === id);
+    if (!p) {
+      root.replaceChildren(el('div', { class: 'demo-missing' }, [
+        el('h1', { text: 'Project not found' }),
+        el('p', {}, [el('a', { href: 'demo.html', text: '← Back to Project Demo' })])
+      ]));
+      return;
+    }
+    document.title = `${p.title} | Kamsi Nkem`;
+    const links = p.links || {};
+    const paperIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M14 3H6v18h12V7l-4-4Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M14 3v4h4"/></svg>';
+
+    const head = el('header', { class: 'demo-head' }, [
+      el('h1', { class: 'demo-title', text: p.title }),
+      p.dates ? el('p', { class: 'demo-venue', text: p.dates }) : null,
+      el('p', { class: 'demo-authors' }, [el('span', {}, ['Kamsi Nkem', p.category ? el('sup', { text: '1' }) : null])]),
+      p.category ? el('p', { class: 'demo-affil' }, [el('sup', { text: '1 ' }), p.category]) : null,
+      el('div', { class: 'demo-btns' }, [
+        demoButton('PAPER', links.report, paperIcon, true),
+        demoButton('CODE', links.github, ICONS.github, false)
+      ])
+    ]);
+
+    // ✏️ Headings come from content/projects.json ("Overview" + each section's heading)
+    const rows = [{ heading: 'Overview', text: p.overview || p.summary, image: { src: p.cover, caption: p.coverCaption } }]
+      .concat((p.sections || []).map((s) => ({ heading: s.heading, text: s.text, image: s.image })));
+
+    root.replaceChildren(head, el('hr', { class: 'demo-rule' }), ...rows.map((r) => el('section', { class: 'demo-row' }, [
+      el('div', { class: 'demo-row-text' }, [
+        r.heading ? el('h2', { text: r.heading }) : null,
+        ...[].concat(r.text || []).map((t) => el('p', { text: t }))
+      ]),
+      demoFigure(r.image)
+    ])));
+  }
+
+  // Low-poly triangle panels on the left and right edges at the top of a project demo.
+  // They build in from the outer edge when the page opens, then shimmer gently.
+  function initTriangles() {
+    const canvas = $('#tri-bg');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const PINK = [236, 112, 172], BLUE = [96, 132, 236];
+    let W = 0, H = 0, tris = [], running = false, start = 0, visible = true;
+
+    // Small seeded random generator so the pattern stays the same on every resize
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+    function build() {
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      seed = 7; tris = [];
+      const panel = W < 760 ? Math.min(70, W * 0.12) : Math.min(200, W * 0.12);
+      const rows = Math.max(4, Math.round(H / 115));
+      const cols = 3;
+      for (const side of [0, 1]) {
+        const grid = [];
+        for (let r = 0; r <= rows; r++) {
+          const row = [];
+          for (let c = 0; c <= cols; c++) {
+            let x = (c / cols) * panel;
+            if (c === cols) x = panel * (0.45 + rand() * 0.55);       // jagged inner edge
+            else if (c > 0) x += (rand() - 0.5) * panel * 0.18;
+            const y = (r / rows) * H + (r > 0 && r < rows ? (rand() - 0.5) * (H / rows) * 0.5 : 0);
+            row.push({ x: side ? W - x : x, y, ph: rand() * Math.PI * 2, edge: c === 0 || r === 0 || r === rows });
+          }
+          grid.push(row);
+        }
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const a = grid[r][c], b = grid[r][c + 1], d = grid[r + 1][c], e = grid[r + 1][c + 1];
+            const flip = rand() > 0.5;
+            const pair = flip ? [[a, b, e], [a, e, d]] : [[a, b, d], [b, e, d]];
+            for (const pts of pair) {
+              tris.push({ pts, col: rand() < 0.7 ? PINK : BLUE, alpha: 0.25 + rand() * 0.45, delay: (c / cols) * 0.6 + rand() * 0.35 });
+            }
+          }
+        }
+      }
+    }
+
+    const pos = (pt, t) => pt.edge ? pt : { x: pt.x + Math.sin(t * 0.0006 + pt.ph) * 5, y: pt.y + Math.cos(t * 0.0005 + pt.ph) * 5 };
+
+    function draw(t) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const intro = (t - start) / 1000; // seconds since start
+      for (const tri of tris) {
+        const k = Math.max(0, Math.min(1, (intro - tri.delay) / 0.6)); // 0 → 1 build-in
+        if (k <= 0) continue;
+        const [p0, p1, p2] = tri.pts.map((pt) => pos(pt, t));
+        const cx = (p0.x + p1.x + p2.x) / 3, cy = (p0.y + p1.y + p2.y) / 3;
+        const s = 0.6 + 0.4 * k; // grows from its centre
+        const q = [p0, p1, p2].map((pt) => ({ x: cx + (pt.x - cx) * s, y: cy + (pt.y - cy) * s }));
+        const g = ctx.createLinearGradient(q[0].x, q[0].y, q[2].x, q[2].y);
+        const [r, gg, b] = tri.col;
+        g.addColorStop(0, `rgba(255,255,255,0)`);
+        g.addColorStop(1, `rgba(${r},${gg},${b},${tri.alpha * k})`);
+        ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); ctx.lineTo(q[2].x, q[2].y); ctx.closePath();
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = `rgba(${BLUE[0]},${BLUE[1]},${BLUE[2]},${0.35 * k})`;
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+      // Soft fade at the bottom so the panels blend into the page
+      const fade = ctx.createLinearGradient(0, H * 0.7, 0, H);
+      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = fade; ctx.fillRect(0, H * 0.7, W, H * 0.3);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function frame(now) {
+      if (!running) return;
+      draw(now);
+      requestAnimationFrame(frame);
+    }
+    function play() { if (!running && visible && !reduceMotion) { running = true; requestAnimationFrame(frame); } }
+
+    build();
+    if (reduceMotion) { start = -10000; draw(0); }
+    else { start = performance.now(); play(); }
+
+    window.addEventListener('resize', () => { build(); if (reduceMotion) draw(0); });
+    // Pause when scrolled out of view to save battery
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) play(); else running = false;
+    }).observe(canvas);
+  }
+
   /* ---------------- Navigation ---------------- */
   function initNav() {
     const header = $('#nav');
@@ -114,7 +307,7 @@
     });
 
     if (page !== 'home') {
-      setActive(page === 'about' ? 'about' : 'projects');
+      setActive(page === 'about' ? 'about' : page.startsWith('demo') ? 'demo' : 'projects');
       return;
     }
 
@@ -636,6 +829,7 @@
   initNav();
   initForm();
   initHeroScan();
+  initTriangles();
   initAnimations();
 
   getProjects()
@@ -644,10 +838,12 @@
       if (page === 'home') initHomeProjects(projects);
       if (page === 'projects') initProjectsPage(projects);
       if (page === 'project') initProjectPage(projects);
+      if (page === 'demo') initDemoPage(projects);
+      if (page === 'demo-project') initDemoProjectPage(projects);
     })
     .catch((err) => {
       console.error('Could not load projects:', err);
-      const target = $('#project-carousel') || $('#all-projects') || $('#project-root');
+      const target = $('#project-carousel') || $('#all-projects') || $('#project-root') || $('#demo-list') || $('#demo-root');
       if (target) showError(target);
     });
 })();

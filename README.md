@@ -289,3 +289,10 @@ See **section 4b** for the easiest way: edit or upload files directly on github.
 - **Reduced motion:** if a visitor has "Reduce motion" turned on (macOS: *System Settings → Accessibility → Display*; iOS: *Settings → Accessibility → Motion*), all scroll and fade animations are switched off and everything is simply shown.
 - **Animations** use [GSAP](https://gsap.com) + ScrollTrigger, loaded from the cdnjs CDN in `index.html`. If the CDN ever fails, the site still works, just without animations.
 - **Sharing a project:** every project has its own page, e.g. `https://kamsinkem.github.io/portfolio/project.html?id=blind-spot-radar`.
+
+## Project Demo pages
+
+- **`demo.html`**: the "Project Demo" tab. Your name, short bio, Email / Phone / Get in touch links and round photo are in this file (look for ✏️ EDIT). The project list below fills itself from `content/projects.json`.
+- **`demo-project.html?id=<project-id>`**: one page per project, also built from `content/projects.json`. The headings are "Overview" plus each section's `heading`; each picture is that section's `image` (a "Image coming soon" box appears if there isn't one).
+- **PAPER / CODE buttons:** they say "unavailable at the moment" until you add links. In `content/projects.json`, set `"report"` (PAPER) or `"github"` (CODE) inside that project's `"links"` to a URL and the button will open it.
+- Styles: `css/demo.css`.
