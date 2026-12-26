@@ -107,8 +107,9 @@
 
   function demoFigure(img) {
     if (!img || !img.src) return demoPlaceholder();
-    const image = el('img', { src: img.src, alt: img.caption || '', loading: 'lazy' });
-    const fig = el('figure', { class: 'demo-fig' }, [image, img.caption ? el('figcaption', { text: img.caption }) : null]);
+    // The caption shows as a tooltip on hover, so the picture can use all the space
+    const image = el('img', { src: img.src, alt: img.caption || '', title: img.caption || null, loading: 'lazy' });
+    const fig = el('figure', { class: 'demo-fig' }, [el('div', { class: 'demo-fig-frame' }, [image])]);
     image.addEventListener('error', () => fig.replaceWith(demoPlaceholder()));
     return fig;
   }
@@ -166,10 +167,8 @@
       .concat((p.sections || []).map((s) => ({ heading: s.heading, text: s.text, image: s.image })));
 
     root.replaceChildren(head, el('hr', { class: 'demo-rule' }), ...rows.map((r) => el('section', { class: 'demo-row' }, [
-      el('div', { class: 'demo-row-text' }, [
-        r.heading ? el('h2', { text: r.heading }) : null,
-        ...[].concat(r.text || []).map((t) => el('p', { text: t }))
-      ]),
+      r.heading ? el('h2', { text: r.heading }) : null,
+      el('div', { class: 'demo-row-text' }, [].concat(r.text || []).map((t) => el('p', { text: t }))),
       demoFigure(r.image)
     ])));
   }
