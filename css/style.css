@@ -461,11 +461,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .story-row { display: grid; align-items: center; }
 .story-media {
   border-radius: var(--radius); overflow: hidden;
-  aspect-ratio: 4 / 3;
   background: var(--bg-alt);
   box-shadow: var(--shadow);
 }
-.story-media img { width: 100%; height: 100%; object-fit: cover; }
+/* The frame takes the photo's own shape, so nothing is cropped */
+.story-media img { display: block; width: 100%; height: auto; }
 .story-card {
   position: relative; z-index: 1;
   padding: clamp(1.75rem, 4vw, 3.25rem);
@@ -493,14 +493,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 @media (min-width: 900px) {
   .story-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .story-media { grid-column: 1 / 8; grid-row: 1; }
-  .story-card { grid-column: 7 / 13; grid-row: 1; }
-  /* "My Journey": text box on the left, a bit wider/longer; picture on the right */
-  .story-reverse .story-media { grid-column: 6 / 13; aspect-ratio: 1 / 1; }
-  .story-reverse .story-card { grid-column: 1 / 8; }
+  /* Portrait photos sit beside the text box (no overlap, so nothing is hidden) */
+  .story-row { column-gap: clamp(1.5rem, 3vw, 2.5rem); }
+  .story-media { grid-column: 1 / 6; grid-row: 1; }
+  .story-card { grid-column: 6 / 13; grid-row: 1; }
+  /* "My Journey": text box on the left, picture on the right */
+  .story-reverse .story-media { grid-column: 9 / 13; }
+  .story-reverse .story-card { grid-column: 1 / 9; }
 }
 @media (max-width: 899px) {
-  .story-card { margin: -3.5rem 0.75rem 0; }
+  .story-media { max-width: 480px; margin-inline: auto; }
+  .story-card { margin: 1.25rem 0 0; }
 }
 
 .about-facts { padding-top: clamp(2rem, 5vw, 3.5rem); }
