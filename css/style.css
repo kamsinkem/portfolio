@@ -455,28 +455,27 @@ ul { margin: 0; padding: 0; list-style: none; }
 .facts dt { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: 0.35rem; }
 .facts dd { font-size: 0.98rem; line-height: 1.45; }
 
-/* ---------- About page: picture joined to its text box ---------- */
+/* ---------- About page: picture slightly behind an overlapping text box ---------- */
 .story { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
 .story + .story { padding-top: clamp(0.5rem, 2vw, 1.5rem); }
 /* Narrower than the rest of the site, so the content sits further in */
 .story .story-row { width: min(980px, 100% - 2 * var(--gutter) - 2rem); }
-.story-row {
-  display: flex; flex-direction: column; align-items: stretch;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hover);
-  overflow: hidden; /* clips the photo to the box's rounded corners */
-}
+.story-row { display: grid; align-items: center; }
 .story-media {
-  margin: 0; overflow: hidden;
+  margin: 0;
+  border-radius: var(--radius); overflow: hidden;
   background: var(--bg-alt);
+  box-shadow: var(--shadow);
 }
 /* The frame takes the photo's own shape, so nothing is cropped */
 .story-media img { display: block; width: 100%; height: auto; }
 .story-card {
-  display: flex; flex-direction: column; justify-content: center;
+  position: relative; z-index: 1; /* sits on top of the photo's edge */
   padding: clamp(1.5rem, 3vw, 2.25rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-hover);
 }
 .story-num {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -484,7 +483,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   color: var(--brand); margin-bottom: 0.5rem;
 }
 .story-title {
-  display: inline-block; align-self: flex-start;
+  display: inline-block;
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
   margin-bottom: 0.9rem;
@@ -496,17 +495,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 .story-card p + p { margin-top: 0.7rem; }
 
 @media (min-width: 900px) {
-  /* Side by side, touching: the box stretches to the photo's height (or the
-     photo is centred against a taller box) */
-  .story-row { flex-direction: row; }
-  .story-reverse { flex-direction: row-reverse; }
-  .story-media { flex: 0 0 38%; align-self: center; }
-  .story-card { flex: 1 1 auto; }
-  /* "My Journey": bigger photo, attached to the right edge of the box */
-  .story-reverse .story-media { flex-basis: 42%; border-radius: calc(var(--radius) * 0.6) 0 0 calc(var(--radius) * 0.6); }
+  .story-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  /* "Who am I?": photo on the left, text box overlapping its right edge */
+  .story-media { grid-column: 1 / 6; grid-row: 1; }
+  .story-card { grid-column: 5 / 13; grid-row: 1; }
+  /* "My Journey": text box on the left, overlapping the (bigger) photo on the right */
+  .story-reverse .story-media { grid-column: 8 / 13; }
+  .story-reverse .story-card { grid-column: 1 / 9; }
 }
 @media (max-width: 899px) {
   .story .story-row { width: min(480px, 100% - 2 * var(--gutter)); }
+  .story-card { margin: -2.5rem 0.75rem 0; } /* box tucks over the bottom of the photo */
 }
 
 .about-facts { padding-top: clamp(2rem, 5vw, 3.5rem); }
