@@ -80,30 +80,30 @@ body[data-page="demo"] .demo-wrap { width: min(920px, 100% - 2 * var(--gutter) -
 /* ---------- demo-project.html ---------- */
 .demo-detail {
   font-family: "IBM Plex Sans", system-ui, sans-serif;
-  /* keep clear of the triangle panels on each side */
-  width: min(1120px, 100% - 2 * (min(210px, 13vw) + 1.5rem));
+  /* keep clear of the robot arms on each side */
+  width: min(1040px, 100% - 2 * (min(170px, 11vw) + 1.5rem));
 }
 @media (max-width: 759px) { .demo-detail { width: min(1120px, 100% - 2 * (min(74px, 13vw) + 0.75rem)); } }
-.demo-head { text-align: center; max-width: 860px; margin-inline: auto; }
-.demo-title { font-size: clamp(2rem, 4.6vw, 3.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.12; }
-.demo-venue { font-size: clamp(1.3rem, 2.4vw, 2rem); font-weight: 600; color: #333; margin-top: 1.25rem; }
-.demo-authors { margin-top: 1.5rem; font-size: 1.25rem; }
+.demo-head { text-align: center; max-width: 760px; margin-inline: auto; }
+.demo-title { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.demo-venue { font-size: clamp(1.05rem, 1.6vw, 1.35rem); font-weight: 600; color: #333; margin-top: 0.75rem; }
+.demo-authors { margin-top: 0.9rem; font-size: 1.05rem; }
 .demo-authors span { border-bottom: 1px solid currentColor; padding-bottom: 2px; }
 .demo-authors sup, .demo-affil sup { color: #c2378b; font-size: 0.65em; }
-.demo-affil { margin-top: 0.9rem; font-size: 1.05rem; color: #666; }
-.demo-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; margin-top: 1.5rem; }
+.demo-affil { margin-top: 0.5rem; font-size: 0.9rem; color: #666; }
+.demo-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; margin-top: 1.1rem; }
 .demo-btn {
   display: inline-flex; align-items: center; gap: 0.6rem;
-  padding: 0.75rem 1.4rem; border-radius: 6px;
-  font: 600 1rem/1 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0.04em;
+  padding: 0.55rem 1.05rem; border-radius: 6px;
+  font: 600 0.85rem/1 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0.04em;
   border: 1.5px solid #111; background: #fff; color: #111; cursor: pointer;
   transition: transform 0.2s ease, background-color 0.2s ease;
 }
-.demo-btn svg { width: 18px; height: 18px; }
+.demo-btn svg { width: 15px; height: 15px; }
 .demo-btn:hover { transform: translateY(-1px); background: #f3f3f3; }
 .demo-btn.is-primary { background: #111; color: #fff; }
 .demo-btn.is-primary:hover { background: #333; }
-.demo-rule { border: 0; border-top: 1px solid #b4589a; margin: 2.25rem 0 2.5rem; }
+.demo-rule { border: 0; border-top: 1px solid #b4589a; margin: 1.5rem 0 1.5rem; }
 
 /* Heading across the top; text on the left, picture on the right.
    On wide screens the picture is sized to the paragraphs: a little shorter than the text. */

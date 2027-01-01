@@ -192,7 +192,7 @@
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       const small = W < 760;
-      P = small ? Math.min(74, W * 0.13) : Math.min(210, W * 0.13); // panel width on each side
+      P = small ? Math.min(74, W * 0.13) : Math.min(170, W * 0.11); // panel width on each side
       const rows = small ? [0.22, 0.62] : [0.22, 0.52, 0.82];
       arms = [];
       rows.forEach((r, i) => {
